@@ -1,0 +1,1958 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gaga AI</title>
+  <style>
+    @keyframes uiFadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .ui-enter {
+      opacity: 0;
+    }
+
+    .ui-enter.is-visible {
+      animation: uiFadeUp 420ms ease-out forwards;
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: '#090b10',
+            panel: '#10141d',
+            panelSoft: '#151b27',
+            accent: '#23d18b',
+            accentDim: '#1aa66e',
+            textMain: '#e7ebf3',
+            textMuted: '#95a0b5'
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-bg text-textMain">
+  <div class="relative min-h-screen overflow-hidden">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(35,209,139,0.16),transparent_35%),radial-gradient(circle_at_80%_10%,rgba(63,94,251,0.18),transparent_40%),radial-gradient(circle_at_60%_90%,rgba(255,106,0,0.12),transparent_45%)]"></div>
+
+    <section id="loginScreen" class="hidden relative z-10 flex min-h-screen items-center justify-center p-4">
+      <form id="loginForm" class="w-full max-w-md rounded-2xl border border-white/10 bg-panel/95 p-6 shadow-2xl backdrop-blur">
+        <div class="mb-5 flex items-center gap-3">
+          <img src="/logo.png" alt="Gaga AI logo" class="h-10 w-10 rounded-xl object-cover" />
+          <h1 class="text-2xl font-semibold">Gaga AI</h1>
+        </div>
+        <p class="mb-4 text-sm text-textMuted">Вход в сервис</p>
+        <label class="mb-2 block text-xs text-textMuted" for="loginInput">Login</label>
+        <input id="loginInput" class="mb-3 w-full rounded-xl border border-white/15 bg-panelSoft px-3 py-2 text-sm outline-none focus:border-accent" autocomplete="username" />
+        <label class="mb-2 block text-xs text-textMuted" for="passwordInput">Password</label>
+        <input id="passwordInput" type="password" class="mb-4 w-full rounded-xl border border-white/15 bg-panelSoft px-3 py-2 text-sm outline-none focus:border-accent" autocomplete="current-password" />
+        <button id="loginBtn" class="inline-flex w-full items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-black transition hover:bg-accentDim">Sign in</button>
+        <p id="loginError" class="mt-3 hidden text-sm text-red-300"></p>
+      </form>
+    </section>
+
+    <section id="adminScreen" class="hidden relative z-10 mx-auto min-h-screen w-full max-w-7xl px-3 pb-8 pt-4 sm:px-4 md:px-8">
+      <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="/logo.png" alt="Gaga AI logo" class="h-10 w-10 rounded-xl object-cover" />
+          <h1 class="text-2xl font-semibold">Admin Panel</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="adminToAppBtn" class="rounded-xl border border-white/20 bg-panelSoft px-3 py-2 text-sm text-textMain transition hover:border-accent/50">К приложению</button>
+          <button id="adminLogoutBtn" class="rounded-xl border border-white/20 bg-panelSoft px-3 py-2 text-sm text-textMain transition hover:border-red-400/50">Logout</button>
+        </div>
+      </header>
+
+      <section class="mb-6 rounded-2xl border border-white/10 bg-panel/90 p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-lg font-medium">Users (Guests)</h2>
+          <button id="createGuestBtn" class="rounded-xl border border-white/20 bg-panelSoft px-3 py-2 text-sm transition hover:border-accent/50">Create Guest</button>
+        </div>
+        <div id="adminUsersList" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>
+        <p id="adminUsersEmpty" class="hidden pt-2 text-xs text-textMuted">Пока нет гостей.</p>
+      </section>
+
+      <section class="mb-6 rounded-2xl border border-white/10 bg-panel/90 p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-lg font-medium">Online Sessions</h2>
+          <button id="refreshSessionsBtn" class="rounded-xl border border-white/20 bg-panelSoft px-3 py-2 text-sm transition hover:border-accent/50">Refresh</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-left text-xs">
+            <thead class="text-textMuted">
+              <tr>
+                <th class="px-2 py-2">session_id</th>
+                <th class="px-2 py-2">user</th>
+                <th class="px-2 py-2">role</th>
+                <th class="px-2 py-2">ip</th>
+                <th class="px-2 py-2">ua</th>
+                <th class="px-2 py-2">started</th>
+                <th class="px-2 py-2">last_seen</th>
+                <th class="px-2 py-2">gen/session</th>
+                <th class="px-2 py-2">gen/today</th>
+                <th class="px-2 py-2">status</th>
+                <th class="px-2 py-2">actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminSessionsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-white/10 bg-panel/90 p-4">
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+          <h2 class="mr-auto text-lg font-medium">Usage / Logs</h2>
+          <input id="usageUserFilter" placeholder="user login" class="rounded-lg border border-white/15 bg-panelSoft px-2 py-1.5 text-xs outline-none focus:border-accent" />
+          <input id="usageDateFilter" type="date" class="rounded-lg border border-white/15 bg-panelSoft px-2 py-1.5 text-xs outline-none focus:border-accent" />
+          <select id="usageTypeFilter" class="rounded-lg border border-white/15 bg-panelSoft px-2 py-1.5 text-xs outline-none focus:border-accent">
+            <option value="">all types</option>
+            <option value="image">image</option>
+            <option value="video">video</option>
+          </select>
+          <select id="usageStatusFilter" class="rounded-lg border border-white/15 bg-panelSoft px-2 py-1.5 text-xs outline-none focus:border-accent">
+            <option value="">all statuses</option>
+            <option value="success">success</option>
+            <option value="failed">failed</option>
+          </select>
+          <button id="refreshUsageBtn" class="rounded-xl border border-white/20 bg-panelSoft px-3 py-2 text-sm transition hover:border-accent/50">Refresh</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-left text-xs">
+            <thead class="text-textMuted">
+              <tr>
+                <th class="px-2 py-2">time</th>
+                <th class="px-2 py-2">user</th>
+                <th class="px-2 py-2">type</th>
+                <th class="px-2 py-2">status</th>
+                <th class="px-2 py-2">duration</th>
+                <th class="px-2 py-2">error</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsageTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <div id="appScreen" class="hidden">
+    <aside id="historySidebar" class="ui-enter fixed left-0 top-0 z-20 hidden h-screen w-72 flex-col border-r border-white/10 bg-panel/95 p-4 backdrop-blur lg:flex">
+      <div class="mb-3 flex items-center gap-2">
+        <i data-lucide="history" class="h-4 w-4 text-accent"></i>
+        <p class="text-sm font-medium">История чата</p>
+      </div>
+      <button id="newChatBtnDesktop" class="mb-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-sm text-textMain transition hover:border-accent/50 hover:bg-white/10">
+        <i data-lucide="plus" class="h-4 w-4"></i>
+        Новый чат
+      </button>
+      <div id="historyListDesktop" class="flex-1 space-y-2 overflow-y-auto pr-1"></div>
+      <p id="historyEmptyDesktop" class="text-xs text-textMuted">Здесь будут ваши чаты.</p>
+    </aside>
+
+    <button id="historyBackdrop" class="fixed inset-0 z-40 hidden bg-black/45 lg:hidden"></button>
+    <aside id="historyDrawer" class="fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col border-r border-white/10 bg-panel p-4 shadow-2xl transition-transform duration-200 lg:hidden">
+      <div class="mb-4 flex items-center justify-between">
+        <div class="inline-flex items-center gap-2">
+          <i data-lucide="history" class="h-4 w-4 text-accent"></i>
+          <p class="text-sm font-medium">История чата</p>
+        </div>
+        <button id="historyCloseBtn" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 text-textMuted transition hover:border-white/40 hover:text-textMain">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <button id="newChatBtnMobile" class="mb-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-sm text-textMain transition hover:border-accent/50 hover:bg-white/10">
+        <i data-lucide="plus" class="h-4 w-4"></i>
+        Новый чат
+      </button>
+      <div id="historyListMobile" class="flex-1 space-y-2 overflow-y-auto pr-1"></div>
+      <p id="historyEmptyMobile" class="mt-3 text-xs text-textMuted">Здесь будут ваши чаты.</p>
+    </aside>
+
+    <main id="mainShell" class="ui-enter relative mx-auto w-full max-w-6xl px-3 pb-56 pt-4 sm:px-4 md:px-8 lg:pl-72">
+      <header class="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button id="historyOpenBtn" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-panelSoft text-textMain transition hover:border-white/40 lg:hidden">
+            <i data-lucide="menu" class="h-5 w-5"></i>
+          </button>
+          <img src="/logo.png" alt="Gaga AI logo" class="h-10 w-10 shrink-0 rounded-xl object-cover" />
+          <h1 class="text-xl font-semibold tracking-tight sm:text-2xl">Gaga AI</h1>
+          <button id="appAdminLink" class="hidden rounded-xl border border-white/20 bg-panelSoft px-3 py-2 text-xs text-textMain transition hover:border-accent/50">Admin</button>
+          <button id="appLogoutBtn" class="rounded-xl border border-white/20 bg-panelSoft px-3 py-2 text-xs text-textMain transition hover:border-red-400/50">Logout</button>
+        </div>
+        <div class="w-full rounded-xl border border-white/10 bg-panelSoft px-3 py-2 text-xs text-textMuted sm:w-auto">
+          <p>Режим: <span id="activeModeBadge" class="font-medium text-textMain">Видео</span></p>
+          <p class="mt-1">Баланс: <span id="billingBalance" class="font-medium text-textMain">...</span></p>
+          <p class="mt-1">Потрачено: <span id="billingSpent" class="font-medium text-textMain">$0.00</span></p>
+          <p id="billingHint" class="mt-1 text-[11px] text-textMuted"></p>
+        </div>
+      </header>
+
+      <section class="mx-auto w-full max-w-4xl">
+        <div id="gallery" class="space-y-4"></div>
+        <p id="galleryEmpty" class="py-10 text-center text-sm text-textMuted">История появится после первой генерации.</p>
+      </section>
+    </main>
+
+    <section id="composerShell" class="ui-enter pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 sm:p-5 lg:pl-72">
+      <div class="pointer-events-auto relative mx-auto w-full max-w-4xl rounded-3xl border border-white/10 bg-panel/95 p-3 shadow-2xl backdrop-blur sm:p-4">
+        <div id="modeMenu" class="absolute bottom-[calc(100%+10px)] left-0 hidden w-64 overflow-hidden rounded-2xl border border-white/10 bg-panelSoft p-2 shadow-2xl">
+          <button data-mode-option="video" class="mode-option flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm text-textMain transition hover:bg-white/5">
+            <span class="inline-flex items-center gap-2"><i data-lucide="clapperboard" class="h-4 w-4"></i>Создать видео</span>
+            <span class="mode-check hidden text-accent">●</span>
+          </button>
+          <button data-mode-option="image" class="mode-option mt-1 flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm text-textMain transition hover:bg-white/5">
+            <span class="inline-flex items-center gap-2"><i data-lucide="image" class="h-4 w-4"></i>Создать изображение</span>
+            <span class="mode-check hidden text-accent">●</span>
+          </button>
+        </div>
+
+        <div id="referencePreview" class="mb-3 hidden items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-2.5">
+          <img id="referenceThumb" alt="Reference" class="h-16 w-16 rounded-xl object-cover" />
+          <div class="min-w-0 flex-1">
+            <p class="text-xs text-textMuted">Референс</p>
+            <p id="referenceName" class="truncate text-sm text-textMain"></p>
+          </div>
+          <button id="removeReferenceBtn" class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-textMuted transition hover:border-red-400/60 hover:text-red-200">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-end gap-2">
+          <button id="modeMenuBtn" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/5 text-textMain transition hover:border-accent/60 hover:text-accent">
+            <i data-lucide="plus" class="h-5 w-5"></i>
+          </button>
+          <textarea id="prompt" rows="1" placeholder="Опиши видео" class="min-h-10 flex-1 resize-none overflow-hidden rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-textMain outline-none transition placeholder:text-textMuted focus:border-accent"></textarea>
+          <button id="attachBtn" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/5 text-textMain transition hover:border-accent/60 hover:text-accent">
+            <i data-lucide="paperclip" class="h-4 w-4"></i>
+          </button>
+          <button id="generateBtn" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-black transition hover:bg-accentDim disabled:cursor-not-allowed disabled:opacity-60">
+            <i data-lucide="arrow-up" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <button id="composerBackdrop" class="fixed inset-0 z-30 hidden bg-black/20"></button>
+
+    <div id="imageViewer" class="fixed inset-0 z-[70] hidden bg-black/90 p-4">
+      <div class="mx-auto flex h-full w-full max-w-6xl flex-col">
+        <div class="mb-3 flex items-center justify-end gap-2">
+          <button id="imageViewerDownloadBtn" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm text-textMain transition hover:border-accent/50">
+            <i data-lucide="download" class="h-4 w-4"></i>
+            Скачать
+          </button>
+          <button id="imageViewerCloseBtn" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-textMain transition hover:border-white/40">
+            <i data-lucide="x" class="h-5 w-5"></i>
+          </button>
+        </div>
+        <div class="flex flex-1 items-center justify-center overflow-auto">
+          <img id="imageViewerImg" alt="Просмотр изображения" class="max-h-full max-w-full rounded-xl object-contain" />
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <div class="hidden">
+      <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" />
+      <span id="referenceLabel"></span>
+      <span id="activeModelBadge"></span>
+      <span id="fileName"></span>
+      <select id="modelSelect"></select>
+      <div id="videoSettings"></div>
+      <div id="imageSettings"></div>
+      <select id="videoAspectRatio">
+        <option value="16:9">16:9</option>
+        <option value="9:16">9:16</option>
+        <option value="1:1">1:1</option>
+      </select>
+      <select id="duration">
+        <option value="5">5с</option>
+        <option value="8" selected>8с</option>
+      </select>
+      <select id="videoResolution">
+        <option value="">Авто</option>
+        <option value="480p">480p</option>
+        <option value="720p" selected>720p</option>
+      </select>
+      <input id="motionIntensity" type="range" min="1" max="10" value="5" />
+      <span id="motionValue">5</span>
+      <select id="imageAspectRatio">
+        <option value="auto" selected>auto</option>
+        <option value="1:1">1:1</option>
+        <option value="16:9">16:9</option>
+        <option value="9:16">9:16</option>
+        <option value="4:3">4:3</option>
+        <option value="3:4">3:4</option>
+        <option value="3:2">3:2</option>
+        <option value="2:3">2:3</option>
+        <option value="2:1">2:1</option>
+        <option value="1:2">1:2</option>
+      </select>
+      <select id="imageResolution">
+        <option value="1k" selected>1k</option>
+        <option value="2k">2k</option>
+      </select>
+      <input id="variants" type="range" min="1" max="10" value="1" />
+      <span id="variantsValue">1</span>
+      <select id="imageFormat">
+        <option value="url" selected>url</option>
+        <option value="base64">base64</option>
+      </select>
+      <button id="downloadBtn"></button>
+      <video id="previewVideo"></video>
+      <img id="previewImage" alt="" />
+      <div id="previewPlaceholder"></div>
+      <div id="progressOverlay"></div>
+      <div id="progressBar"></div>
+      <span id="statusText"></span>
+      <span id="elapsedText"></span>
+      <span id="etaText"></span>
+      <span id="galleryCount"></span>
+    </div>
+
+    <div id="toastContainer" class="pointer-events-none fixed inset-x-3 top-3 z-60 flex max-w-md flex-col gap-2 sm:inset-x-auto sm:right-4 sm:top-4 sm:w-[350px]"></div>
+  </div>
+
+  <script>
+    const AUTH_ROUTES = {
+      login: '/api/auth/login',
+      logout: '/api/auth/logout',
+      me: '/api/auth/me',
+      heartbeat: '/api/session/heartbeat'
+    };
+
+    const MODE_CONFIG = {
+      video: {
+        label: 'Видео',
+        defaultModel: 'grok-imagine-video',
+        buttonLabel: 'Сгенерировать видео',
+        promptPlaceholder: 'Опиши видео'
+      },
+      image: {
+        label: 'Изображение',
+        defaultModel: 'grok-imagine-image-pro',
+        buttonLabel: 'Сгенерировать изображение',
+        promptPlaceholder: 'Опиши изображение'
+      }
+    };
+
+    const MODELS = {
+      video: ['grok-imagine-video'],
+      image: ['grok-imagine-image-pro', 'grok-imagine-image']
+    };
+
+    const state = {
+      mode: 'video',
+      authUser: null,
+      heartbeatTimer: null,
+      adminSessionsTimer: null,
+      referenceDataUrl: null,
+      referenceMeta: null,
+      pollingTimer: null,
+      progressTimer: null,
+      billingTimer: null,
+      activeChatTaskId: null,
+      activeTaskChatId: null,
+      currentChatId: null,
+      startedAt: null,
+      estimatedTotal: 60,
+      fakeProgress: 0,
+      gallery: [],
+      chat: [],
+      chats: [],
+      currentPreview: null,
+      viewerImageSrc: null,
+      billing: {
+        configured: null,
+        balance: null,
+        currency: 'USD',
+        sessionSpent: 0,
+        beforeGeneration: null,
+        teamId: null,
+        rawTotalVal: null,
+        fetchedAt: null
+      },
+      adminUsers: []
+    };
+
+    const el = {
+      loginScreen: document.getElementById('loginScreen'),
+      loginForm: document.getElementById('loginForm'),
+      loginInput: document.getElementById('loginInput'),
+      passwordInput: document.getElementById('passwordInput'),
+      loginBtn: document.getElementById('loginBtn'),
+      loginError: document.getElementById('loginError'),
+      adminScreen: document.getElementById('adminScreen'),
+      adminToAppBtn: document.getElementById('adminToAppBtn'),
+      adminLogoutBtn: document.getElementById('adminLogoutBtn'),
+      createGuestBtn: document.getElementById('createGuestBtn'),
+      refreshSessionsBtn: document.getElementById('refreshSessionsBtn'),
+      refreshUsageBtn: document.getElementById('refreshUsageBtn'),
+      usageUserFilter: document.getElementById('usageUserFilter'),
+      usageDateFilter: document.getElementById('usageDateFilter'),
+      usageTypeFilter: document.getElementById('usageTypeFilter'),
+      usageStatusFilter: document.getElementById('usageStatusFilter'),
+      adminUsersList: document.getElementById('adminUsersList'),
+      adminUsersEmpty: document.getElementById('adminUsersEmpty'),
+      adminSessionsTbody: document.getElementById('adminSessionsTbody'),
+      adminUsageTbody: document.getElementById('adminUsageTbody'),
+      appScreen: document.getElementById('appScreen'),
+      mainShell: document.getElementById('mainShell'),
+      composerShell: document.getElementById('composerShell'),
+      historySidebar: document.getElementById('historySidebar'),
+      historyOpenBtn: document.getElementById('historyOpenBtn'),
+      historyCloseBtn: document.getElementById('historyCloseBtn'),
+      historyDrawer: document.getElementById('historyDrawer'),
+      historyBackdrop: document.getElementById('historyBackdrop'),
+      historyListDesktop: document.getElementById('historyListDesktop'),
+      historyListMobile: document.getElementById('historyListMobile'),
+      historyEmptyDesktop: document.getElementById('historyEmptyDesktop'),
+      historyEmptyMobile: document.getElementById('historyEmptyMobile'),
+      newChatBtnDesktop: document.getElementById('newChatBtnDesktop'),
+      newChatBtnMobile: document.getElementById('newChatBtnMobile'),
+      modeMenuBtn: document.getElementById('modeMenuBtn'),
+      modeMenu: document.getElementById('modeMenu'),
+      modeMenuOptions: Array.from(document.querySelectorAll('[data-mode-option]')),
+      composerBackdrop: document.getElementById('composerBackdrop'),
+      imageViewer: document.getElementById('imageViewer'),
+      imageViewerImg: document.getElementById('imageViewerImg'),
+      imageViewerCloseBtn: document.getElementById('imageViewerCloseBtn'),
+      imageViewerDownloadBtn: document.getElementById('imageViewerDownloadBtn'),
+      appAdminLink: document.getElementById('appAdminLink'),
+      appLogoutBtn: document.getElementById('appLogoutBtn'),
+      activeModeBadge: document.getElementById('activeModeBadge'),
+      billingBalance: document.getElementById('billingBalance'),
+      billingSpent: document.getElementById('billingSpent'),
+      billingHint: document.getElementById('billingHint'),
+      activeModelBadge: document.getElementById('activeModelBadge'),
+      modelSelect: document.getElementById('modelSelect'),
+      prompt: document.getElementById('prompt'),
+      referenceLabel: document.getElementById('referenceLabel'),
+      attachBtn: document.getElementById('attachBtn'),
+      imageInput: document.getElementById('imageInput'),
+      fileName: document.getElementById('fileName'),
+      referencePreview: document.getElementById('referencePreview'),
+      referenceThumb: document.getElementById('referenceThumb'),
+      referenceName: document.getElementById('referenceName'),
+      removeReferenceBtn: document.getElementById('removeReferenceBtn'),
+      videoSettings: document.getElementById('videoSettings'),
+      imageSettings: document.getElementById('imageSettings'),
+      videoAspectRatio: document.getElementById('videoAspectRatio'),
+      duration: document.getElementById('duration'),
+      videoResolution: document.getElementById('videoResolution'),
+      motionIntensity: document.getElementById('motionIntensity'),
+      motionValue: document.getElementById('motionValue'),
+      imageAspectRatio: document.getElementById('imageAspectRatio'),
+      imageResolution: document.getElementById('imageResolution'),
+      variants: document.getElementById('variants'),
+      variantsValue: document.getElementById('variantsValue'),
+      imageFormat: document.getElementById('imageFormat'),
+      generateBtn: document.getElementById('generateBtn'),
+      downloadBtn: document.getElementById('downloadBtn'),
+      previewVideo: document.getElementById('previewVideo'),
+      previewImage: document.getElementById('previewImage'),
+      previewPlaceholder: document.getElementById('previewPlaceholder'),
+      progressOverlay: document.getElementById('progressOverlay'),
+      progressBar: document.getElementById('progressBar'),
+      statusText: document.getElementById('statusText'),
+      elapsedText: document.getElementById('elapsedText'),
+      etaText: document.getElementById('etaText'),
+      gallery: document.getElementById('gallery'),
+      galleryEmpty: document.getElementById('galleryEmpty'),
+      galleryCount: document.getElementById('galleryCount'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    lucide.createIcons();
+    init();
+
+    async function init() {
+      warnIfOpenedAsFile();
+      bindEvents();
+      await hydrateRoute();
+    }
+
+    function animateUiInApp() {
+      requestAnimationFrame(() => {
+        el.historySidebar.classList.add('is-visible');
+        el.mainShell.classList.add('is-visible');
+        setTimeout(() => el.composerShell.classList.add('is-visible'), 80);
+      });
+    }
+
+    function warnIfOpenedAsFile() {
+      if (window.location.protocol !== 'file:') return;
+      showToast(
+        'error',
+        'Неправильный запуск',
+        'Откройте приложение через сервер: http://localhost:8080 (не file://).'
+      );
+    }
+
+    async function apiRequest(url, options = {}) {
+      const res = await fetch(url, {
+        method: options.method || 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+      const text = await res.text();
+      const json = safeParseJson(text) || {};
+      return { res, data: json, raw: text };
+    }
+
+    function redirect(path) {
+      if (window.location.pathname === path) return;
+      window.location.assign(path);
+    }
+
+    function getHistoryStorageKey() {
+      const userKey = state.authUser?.id ?? state.authUser?.login;
+      if (!userKey) return null;
+      return `gaga-chat-history-v1:${userKey}`;
+    }
+
+    function persistChats() {
+      const storageKey = getHistoryStorageKey();
+      if (!storageKey) return;
+      try {
+        const payload = {
+          chats: Array.isArray(state.chats) ? state.chats : [],
+          currentChatId: state.currentChatId || null
+        };
+        window.localStorage.setItem(storageKey, JSON.stringify(payload));
+      } catch {}
+    }
+
+    function restoreChatsFromStorage() {
+      const storageKey = getHistoryStorageKey();
+      if (!storageKey) return false;
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.chats) || parsed.chats.length === 0) return false;
+
+        state.chats = parsed.chats
+          .filter((chat) => chat && typeof chat === 'object')
+          .map((chat) => ({
+            id: String(chat.id || createId()),
+            title: String(chat.title || 'Новый чат'),
+            createdAt: String(chat.createdAt || ''),
+            autoTitle: !!chat.autoTitle,
+            messages: Array.isArray(chat.messages) ? chat.messages : [],
+            generations: Array.isArray(chat.generations) ? chat.generations : []
+          }));
+
+        const preferredId = String(parsed.currentChatId || '');
+        const selected = state.chats.find((chat) => chat.id === preferredId) || state.chats[0];
+        if (!selected) return false;
+        state.currentChatId = selected.id;
+        state.chat = selected.messages;
+        state.gallery = selected.generations;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function showOnly(screen) {
+      const showLogin = screen === 'login';
+      const showApp = screen === 'app';
+      const showAdmin = screen === 'admin';
+      el.loginScreen.classList.toggle('hidden', !showLogin);
+      el.appScreen.classList.toggle('hidden', !showApp);
+      el.adminScreen.classList.toggle('hidden', !showAdmin);
+      if (!showApp) {
+        closeHistoryDrawer();
+        closeImageViewer();
+      }
+    }
+
+    function isAdmin() {
+      return state.authUser?.role === 'ADMIN';
+    }
+
+    function stopHeartbeat() {
+      if (state.heartbeatTimer) {
+        clearInterval(state.heartbeatTimer);
+        state.heartbeatTimer = null;
+      }
+    }
+
+    function startHeartbeat() {
+      stopHeartbeat();
+      state.heartbeatTimer = setInterval(async () => {
+        try {
+          const { res } = await apiRequest(AUTH_ROUTES.heartbeat, { method: 'POST' });
+          if (res.status === 401) redirect('/login');
+        } catch {}
+      }, 12000);
+    }
+
+    function stopAdminPolling() {
+      if (state.adminSessionsTimer) {
+        clearInterval(state.adminSessionsTimer);
+        state.adminSessionsTimer = null;
+      }
+    }
+
+    async function loadMe() {
+      const { res, data } = await apiRequest(AUTH_ROUTES.me);
+      if (!res.ok) return null;
+      return data?.user || null;
+    }
+
+    async function hydrateRoute() {
+      const me = await loadMe();
+      state.authUser = me;
+      const path = window.location.pathname;
+
+      if (path === '/login') {
+        if (me) {
+          redirect('/app');
+          return;
+        }
+        showOnly('login');
+        return;
+      }
+
+      if (!me) {
+        redirect('/login');
+        return;
+      }
+
+      if (path === '/admin') {
+        if (!isAdmin()) {
+          redirect('/app');
+          return;
+        }
+        showOnly('admin');
+        await loadAdminAll();
+        startAdminPolling();
+        startHeartbeat();
+        return;
+      }
+
+      showOnly('app');
+      stopAdminPolling();
+      const hasRestoredChats = restoreChatsFromStorage();
+      if (!hasRestoredChats) createNewChat();
+      setMode('video');
+      renderReferencePreview();
+      renderHistory();
+      renderBilling();
+      refreshBillingInfo();
+      startBillingPolling();
+      animateUiInApp();
+      startHeartbeat();
+      el.appAdminLink.classList.toggle('hidden', !isAdmin());
+    }
+
+    async function onLoginSubmit(e) {
+      e.preventDefault();
+      el.loginError.classList.add('hidden');
+      const login = (el.loginInput.value || '').trim();
+      const password = el.passwordInput.value || '';
+      if (!login || !password) {
+        el.loginError.textContent = 'Введите login и password.';
+        el.loginError.classList.remove('hidden');
+        return;
+      }
+
+      el.loginBtn.disabled = true;
+      try {
+        const { res, data } = await apiRequest(AUTH_ROUTES.login, {
+          method: 'POST',
+          body: { login, password }
+        });
+        if (!res.ok) {
+          el.loginError.textContent = data?.message || data?.error || 'Неверные данные.';
+          el.loginError.classList.remove('hidden');
+          return;
+        }
+        redirect('/app');
+      } finally {
+        el.loginBtn.disabled = false;
+      }
+    }
+
+    async function logout() {
+      try {
+        await apiRequest(AUTH_ROUTES.logout, { method: 'POST' });
+      } finally {
+        stopHeartbeat();
+        stopAdminPolling();
+        redirect('/login');
+      }
+    }
+
+    function adminActionButton(label, action, id, extra = '') {
+      return `<button data-action="${action}" data-id="${id}" ${extra} class="rounded-md border border-white/20 px-2 py-1 text-[11px] text-textMain transition hover:border-accent/50">${label}</button>`;
+    }
+
+    function formatLimitValue(value) {
+      return value === null || value === undefined ? 'Без лимита' : String(value);
+    }
+
+    function parseLimitOrNull(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0) return null;
+      return Math.floor(n);
+    }
+
+    function buildLimitsPayload(user, overrides = {}) {
+      return {
+        daily_limit: parseLimitOrNull(overrides.daily_limit ?? user.daily_limit),
+        session_limit: parseLimitOrNull(overrides.session_limit ?? user.session_limit),
+        image_limit_daily: parseLimitOrNull(overrides.image_limit_daily ?? user.image_limit_daily),
+        video_limit_daily: parseLimitOrNull(overrides.video_limit_daily ?? user.video_limit_daily)
+      };
+    }
+
+    async function saveUserLimits(user, overrides = {}) {
+      const body = buildLimitsPayload(user, overrides);
+      const { res, data } = await apiRequest(`/api/admin/users/${user.id}/limits`, {
+        method: 'POST',
+        body
+      });
+      if (!res.ok) {
+        showToast('error', 'Лимиты', data?.error || data?.message || 'Не удалось обновить лимиты.');
+        return false;
+      }
+      return true;
+    }
+
+    async function loadAdminUsers() {
+      const { res, data } = await apiRequest('/api/admin/users');
+      if (res.status === 401) return redirect('/login');
+      if (res.status === 403) return redirect('/app');
+      const users = Array.isArray(data?.users) ? data.users : [];
+      state.adminUsers = users;
+      el.adminUsersList.innerHTML = users.map((u) => `
+        <article class="rounded-2xl border ${u.blocked ? 'border-red-400/40' : 'border-white/10'} bg-panelSoft p-3">
+          <div class="mb-2 flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-textMain">${escapeHtml(u.login)}</p>
+              <p class="text-[11px] text-textMuted">Создан: ${escapeHtml(u.created_at || '—')}</p>
+            </div>
+            <span class="rounded-full px-2 py-0.5 text-[11px] ${u.blocked ? 'bg-red-400/15 text-red-200' : 'bg-emerald-400/15 text-emerald-200'}">${u.blocked ? 'BLOCKED' : 'ACTIVE'}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] text-textMuted">
+            <p>Лимит/день: <span class="text-textMain">${escapeHtml(formatLimitValue(u.daily_limit))}</span></p>
+            <p>Лимит/сессия: <span class="text-textMain">${escapeHtml(formatLimitValue(u.session_limit))}</span></p>
+            <p>Сегодня: <span class="text-textMain">${u.generations_today ?? 0}</span></p>
+            <p>Всего: <span class="text-textMain">${u.total_generations ?? 0}</span></p>
+          </div>
+          <p class="mt-2 text-[11px] text-textMuted">Последняя активность: ${escapeHtml(u.last_seen || '—')}</p>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <button data-action="increase-limit" data-id="${u.id}" data-field="daily_limit" data-step="1" class="rounded-lg border border-white/20 px-2 py-1 text-[11px] text-textMain transition hover:border-accent/50">+1 день</button>
+            <button data-action="increase-limit" data-id="${u.id}" data-field="session_limit" data-step="1" class="rounded-lg border border-white/20 px-2 py-1 text-[11px] text-textMain transition hover:border-accent/50">+1 сессия</button>
+            <button data-action="set-limits" data-id="${u.id}" class="rounded-lg border border-white/20 px-2 py-1 text-[11px] text-textMain transition hover:border-accent/50">Лимиты</button>
+            <button data-action="toggle-block" data-id="${u.id}" data-blocked="${u.blocked ? '1' : '0'}" class="rounded-lg border border-white/20 px-2 py-1 text-[11px] text-textMain transition hover:border-accent/50">${u.blocked ? 'Разблокировать' : 'Заблокировать'}</button>
+            <button data-action="delete-user" data-id="${u.id}" class="rounded-lg border border-red-400/40 px-2 py-1 text-[11px] text-red-200 transition hover:border-red-300">Удалить</button>
+          </div>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button data-action="reset-password" data-id="${u.id}" class="rounded-lg border border-white/20 px-2 py-1 text-[11px] text-textMain transition hover:border-accent/50">Новый пароль</button>
+            <button data-action="invalidate" data-id="${u.id}" class="rounded-lg border border-white/20 px-2 py-1 text-[11px] text-textMain transition hover:border-accent/50">Сбросить сессии</button>
+          </div>
+        </article>
+      `).join('');
+      el.adminUsersEmpty.classList.toggle('hidden', users.length > 0);
+    }
+
+    async function loadAdminSessions() {
+      const { res, data } = await apiRequest('/api/admin/sessions');
+      if (res.status === 401) return redirect('/login');
+      if (res.status === 403) return redirect('/app');
+      const rows = Array.isArray(data?.sessions) ? data.sessions : [];
+      el.adminSessionsTbody.innerHTML = rows.map((s) => `
+        <tr class="border-t border-white/10">
+          <td class="px-2 py-2">${escapeHtml(String(s.session_id || '').slice(0, 12))}</td>
+          <td class="px-2 py-2">${escapeHtml(s.login || '')}</td>
+          <td class="px-2 py-2">${escapeHtml(s.role || '')}</td>
+          <td class="px-2 py-2">${escapeHtml(s.ip || '—')}</td>
+          <td class="px-2 py-2">${escapeHtml(truncateText(s.user_agent || '—', 40))}</td>
+          <td class="px-2 py-2">${escapeHtml(s.started_at || '')}</td>
+          <td class="px-2 py-2">${escapeHtml(s.last_seen_at || '')}</td>
+          <td class="px-2 py-2">${Number(s.generations_this_session || 0)}</td>
+          <td class="px-2 py-2">${Number(s.generations_today || 0)}</td>
+          <td class="px-2 py-2">${s.status || 'offline'}</td>
+          <td class="px-2 py-2">
+            <div class="flex flex-wrap gap-1">
+              ${adminActionButton('Terminate', 'terminate-session', s.session_id)}
+              ${adminActionButton('Set limit', 'set-session-limit', s.session_id)}
+              ${adminActionButton('Block user', 'block-user-from-session', s.session_id)}
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadAdminUsage() {
+      const params = new URLSearchParams();
+      if (el.usageUserFilter.value.trim()) params.set('user', el.usageUserFilter.value.trim());
+      if (el.usageDateFilter.value) params.set('date', el.usageDateFilter.value);
+      if (el.usageTypeFilter.value) params.set('type', el.usageTypeFilter.value);
+      if (el.usageStatusFilter.value) params.set('status', el.usageStatusFilter.value);
+      const { res, data } = await apiRequest(`/api/admin/usage?${params.toString()}`);
+      if (res.status === 401) return redirect('/login');
+      if (res.status === 403) return redirect('/app');
+      const rows = Array.isArray(data?.usage) ? data.usage : [];
+      el.adminUsageTbody.innerHTML = rows.map((r) => `
+        <tr class="border-t border-white/10">
+          <td class="px-2 py-2">${escapeHtml(r.created_at || '')}</td>
+          <td class="px-2 py-2">${escapeHtml(r.login || '')}</td>
+          <td class="px-2 py-2">${escapeHtml(r.type || '')}</td>
+          <td class="px-2 py-2">${escapeHtml(r.status || '')}</td>
+          <td class="px-2 py-2">${r.duration_ms ?? '—'}</td>
+          <td class="px-2 py-2">${escapeHtml(r.error_message || '—')}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadAdminAll() {
+      await Promise.all([loadAdminUsers(), loadAdminSessions(), loadAdminUsage()]);
+    }
+
+    function startAdminPolling() {
+      stopAdminPolling();
+      state.adminSessionsTimer = setInterval(() => {
+        loadAdminSessions();
+      }, 8000);
+    }
+
+    async function createGuestFlow() {
+      const login = window.prompt('Login гостя (пусто = auto):', '') || '';
+      const password = window.prompt('Password гостя (пусто = auto):', '') || '';
+      const dailyLimitRaw = window.prompt('daily_limit (пусто = без лимита):', '');
+      const sessionLimitRaw = window.prompt('session_limit (пусто = без лимита):', '');
+
+      const body = {
+        login: login.trim() || undefined,
+        password: password.trim() || undefined,
+        daily_limit: dailyLimitRaw === '' ? null : Number(dailyLimitRaw),
+        session_limit: sessionLimitRaw === '' ? null : Number(sessionLimitRaw)
+      };
+      const { res, data } = await apiRequest('/api/admin/users', { method: 'POST', body });
+      if (!res.ok) {
+        showToast('error', 'Create Guest', data?.error || data?.message || 'Не удалось создать гостя.');
+        return;
+      }
+      const generated = data?.generated_password ? `\nPassword: ${data.generated_password}` : '';
+      window.alert(`Guest создан.\nLogin: ${data?.user?.login || body.login}${generated}`);
+      await loadAdminUsers();
+    }
+
+    async function onAdminUsersAction(e) {
+      const btn = e.target.closest('button[data-action][data-id]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      const user = state.adminUsers.find((u) => Number(u.id) === Number(id));
+      if (!user) return;
+
+      if (action === 'toggle-block') {
+        const blocked = btn.dataset.blocked === '1';
+        const { res, data } = await apiRequest(`/api/admin/users/${id}/block`, {
+          method: 'POST',
+          body: { blocked: !blocked }
+        });
+        if (!res.ok) {
+          showToast('error', 'Block', data?.error || data?.message || 'Не удалось изменить блокировку.');
+          return;
+        }
+        await loadAdminUsers();
+        await loadAdminSessions();
+        return;
+      }
+
+      if (action === 'reset-password') {
+        const { res, data } = await apiRequest(`/api/admin/users/${id}/reset-password`, { method: 'POST' });
+        if (!res.ok) return showToast('error', 'Reset password', data?.error || 'Ошибка.');
+        window.alert(`Новый пароль: ${data?.password || ''}`);
+        return;
+      }
+
+      if (action === 'set-limits') {
+        const dailyRaw = window.prompt('daily_limit (пусто = null):', user.daily_limit ?? '');
+        if (dailyRaw === null) return;
+        const sessionRaw = window.prompt('session_limit (пусто = null):', user.session_limit ?? '');
+        if (sessionRaw === null) return;
+        const imageRaw = window.prompt('image_limit_daily (пусто = null):', user.image_limit_daily ?? '');
+        if (imageRaw === null) return;
+        const videoRaw = window.prompt('video_limit_daily (пусто = null):', user.video_limit_daily ?? '');
+        if (videoRaw === null) return;
+        const ok = await saveUserLimits(user, {
+          daily_limit: dailyRaw,
+          session_limit: sessionRaw,
+          image_limit_daily: imageRaw,
+          video_limit_daily: videoRaw
+        });
+        if (!ok) return;
+        await loadAdminUsers();
+        return;
+      }
+
+      if (action === 'increase-limit') {
+        const field = btn.dataset.field;
+        const step = Math.max(1, Number(btn.dataset.step) || 1);
+        if (!field || !['daily_limit', 'session_limit'].includes(field)) return;
+        const current = parseLimitOrNull(user[field]);
+        const next = (current ?? 0) + step;
+        const ok = await saveUserLimits(user, { [field]: next });
+        if (!ok) return;
+        showToast('success', 'Лимит обновлён', `${user.login}: ${field} = ${next}`);
+        await loadAdminUsers();
+        return;
+      }
+
+      if (action === 'invalidate') {
+        const { res, data } = await apiRequest(`/api/admin/users/${id}/invalidate-sessions`, { method: 'POST' });
+        if (!res.ok) {
+          showToast('error', 'Invalidate sessions', data?.error || data?.message || 'Не удалось сбросить сессии.');
+          return;
+        }
+        await loadAdminSessions();
+        showToast('info', 'Сессии сброшены', `Все сессии ${user.login} завершены.`);
+        return;
+      }
+
+      if (action === 'delete-user') {
+        const ok = window.confirm(`Удалить пользователя ${user.login}? Это удалит его сессии и usage.`);
+        if (!ok) return;
+        const { res, data } = await apiRequest(`/api/admin/users/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+          showToast('error', 'Delete user', data?.error || data?.message || 'Не удалось удалить пользователя.');
+          return;
+        }
+        showToast('success', 'Пользователь удалён', user.login);
+        await loadAdminUsers();
+        await loadAdminSessions();
+        await loadAdminUsage();
+      }
+    }
+
+    async function onAdminSessionsAction(e) {
+      const btn = e.target.closest('button[data-action][data-id]');
+      if (!btn) return;
+      const sessionId = btn.dataset.id;
+      const action = btn.dataset.action;
+
+      if (action === 'terminate-session') {
+        await apiRequest(`/api/admin/sessions/${sessionId}/terminate`, { method: 'POST' });
+        await loadAdminSessions();
+        return;
+      }
+      if (action === 'set-session-limit') {
+        const value = window.prompt('Новый session_limit для этой сессии (пусто = null):', '');
+        await apiRequest(`/api/admin/sessions/${sessionId}/limit`, {
+          method: 'POST',
+          body: { session_limit_override: value === '' ? null : Number(value) }
+        });
+        await loadAdminSessions();
+        return;
+      }
+      if (action === 'block-user-from-session') {
+        await apiRequest(`/api/admin/sessions/${sessionId}/block-user`, { method: 'POST' });
+        await loadAdminSessions();
+        await loadAdminUsers();
+      }
+    }
+
+    function bindEvents() {
+      el.loginForm.addEventListener('submit', onLoginSubmit);
+      el.appLogoutBtn.addEventListener('click', logout);
+      el.adminLogoutBtn.addEventListener('click', logout);
+      el.appAdminLink.addEventListener('click', () => redirect('/admin'));
+      el.adminToAppBtn.addEventListener('click', () => redirect('/app'));
+
+      el.createGuestBtn.addEventListener('click', createGuestFlow);
+      el.refreshSessionsBtn.addEventListener('click', loadAdminSessions);
+      el.refreshUsageBtn.addEventListener('click', loadAdminUsage);
+
+      el.adminUsersList.addEventListener('click', onAdminUsersAction);
+      el.adminSessionsTbody.addEventListener('click', onAdminSessionsAction);
+
+      el.historyOpenBtn.addEventListener('click', openHistoryDrawer);
+      el.historyCloseBtn.addEventListener('click', closeHistoryDrawer);
+      el.historyBackdrop.addEventListener('click', closeHistoryDrawer);
+      el.newChatBtnDesktop.addEventListener('click', () => createNewChat(true));
+      el.newChatBtnMobile.addEventListener('click', () => {
+        createNewChat(true);
+        closeHistoryDrawer();
+      });
+
+      [el.historyListDesktop, el.historyListMobile].forEach((listEl) => {
+        listEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-chat-id]');
+          if (!btn) return;
+          switchChat(btn.dataset.chatId);
+          closeHistoryDrawer();
+        });
+      });
+
+      el.modeMenuBtn.addEventListener('click', () => {
+        const opened = !el.modeMenu.classList.contains('hidden');
+        el.modeMenu.classList.toggle('hidden', opened);
+        el.composerBackdrop.classList.toggle('hidden', opened);
+      });
+
+      el.composerBackdrop.addEventListener('click', () => {
+        el.modeMenu.classList.add('hidden');
+        el.composerBackdrop.classList.add('hidden');
+      });
+
+      el.modeMenuOptions.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setMode(btn.dataset.modeOption);
+          el.modeMenu.classList.add('hidden');
+          el.composerBackdrop.classList.add('hidden');
+        });
+      });
+
+      el.motionIntensity.addEventListener('input', () => {
+        el.motionValue.textContent = el.motionIntensity.value;
+      });
+
+      el.variants.addEventListener('input', () => {
+        el.variantsValue.textContent = String(clampN(el.variants.value));
+      });
+
+      el.attachBtn.addEventListener('click', () => el.imageInput.click());
+      el.imageInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (file) await handleReferenceFile(file);
+      });
+      el.removeReferenceBtn.addEventListener('click', clearReference);
+
+      el.prompt.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          runGeneration();
+        }
+      });
+      el.prompt.addEventListener('input', autoResizePrompt);
+
+      el.gallery.addEventListener('click', (e) => {
+        const img = e.target.closest('img[data-open-image]');
+        if (!img) return;
+        openImageViewer(img.dataset.openImage);
+      });
+
+      el.imageViewerCloseBtn.addEventListener('click', closeImageViewer);
+      el.imageViewer.addEventListener('click', (e) => {
+        if (e.target === el.imageViewer) closeImageViewer();
+      });
+      el.imageViewerDownloadBtn.addEventListener('click', () => {
+        if (!state.viewerImageSrc) return;
+        triggerDownload(state.viewerImageSrc, `gaga-image-${Date.now()}.png`);
+      });
+
+      el.generateBtn.addEventListener('click', runGeneration);
+      autoResizePrompt();
+    }
+
+    function createNewChat(force = false) {
+      if (!force && state.chat.length === 0 && state.gallery.length === 0 && state.currentChatId) return;
+      const chat = {
+        id: createId(),
+        title: 'Новый чат',
+        createdAt: new Date().toLocaleString(),
+        messages: [],
+        generations: [],
+        autoTitle: true
+      };
+      state.chats.unshift(chat);
+      state.currentChatId = chat.id;
+      state.chat = chat.messages;
+      state.gallery = chat.generations;
+      state.activeChatTaskId = null;
+      state.activeTaskChatId = null;
+      el.prompt.value = '';
+      autoResizePrompt();
+      clearReference();
+      renderGallery();
+      renderHistory();
+      scrollChatToBottom();
+      persistChats();
+    }
+
+    function switchChat(chatId) {
+      const chat = state.chats.find((x) => x.id === chatId);
+      if (!chat) return;
+      state.currentChatId = chat.id;
+      state.chat = chat.messages;
+      state.gallery = chat.generations;
+      renderGallery();
+      renderHistory();
+      scrollChatToBottom();
+    }
+
+    function getCurrentChat() {
+      return state.chats.find((x) => x.id === state.currentChatId) || null;
+    }
+
+    function maybeSetChatTitleFromPrompt(promptText) {
+      const chat = getCurrentChat();
+      if (!chat || !chat.autoTitle) return;
+      const title = truncateText(promptText || 'Новый чат', 36);
+      chat.title = title;
+      chat.autoTitle = false;
+    }
+
+    function openHistoryDrawer() {
+      el.historyDrawer.classList.remove('-translate-x-full');
+      el.historyBackdrop.classList.remove('hidden');
+    }
+
+    function closeHistoryDrawer() {
+      el.historyDrawer.classList.add('-translate-x-full');
+      el.historyBackdrop.classList.add('hidden');
+    }
+
+    function openImageViewer(src) {
+      if (!src) return;
+      state.viewerImageSrc = src;
+      el.imageViewerImg.src = src;
+      el.imageViewer.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeImageViewer() {
+      state.viewerImageSrc = null;
+      el.imageViewerImg.removeAttribute('src');
+      el.imageViewer.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function triggerDownload(href, filename) {
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.target = '_blank';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function setMode(mode) {
+      state.mode = mode === 'image' ? 'image' : 'video';
+
+      const cfg = MODE_CONFIG[state.mode];
+      el.activeModeBadge.textContent = cfg.label;
+      el.prompt.placeholder = cfg.promptPlaceholder;
+      el.generateBtn.title = cfg.buttonLabel;
+      autoResizePrompt();
+
+      el.videoSettings.classList.toggle('hidden', state.mode !== 'video');
+      el.imageSettings.classList.toggle('hidden', state.mode !== 'image');
+
+      rebuildModelSelect();
+      syncModeMenu();
+      renderPreview(null);
+      renderGallery();
+      lucide.createIcons();
+    }
+
+    function syncModeMenu() {
+      el.modeMenuOptions.forEach((btn) => {
+        const active = btn.dataset.modeOption === state.mode;
+        btn.classList.toggle('bg-white/10', active);
+        btn.querySelector('.mode-check')?.classList.toggle('hidden', !active);
+      });
+    }
+
+    function rebuildModelSelect() {
+      const list = MODELS[state.mode];
+      el.modelSelect.innerHTML = list.map((m) => `<option value="${m}">${m}</option>`).join('');
+      if (el.activeModelBadge) el.activeModelBadge.textContent = el.modelSelect.value;
+      el.modelSelect.onchange = () => {
+        if (el.activeModelBadge) el.activeModelBadge.textContent = el.modelSelect.value;
+      };
+    }
+
+    async function handleReferenceFile(file) {
+      const ok = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+      if (!ok) {
+        showToast('error', 'Неверный файл', 'Используйте PNG/JPG/WEBP.');
+        return;
+      }
+      try {
+        state.referenceDataUrl = await fileToDataURL(file);
+        state.referenceMeta = { name: file.name, size: file.size, type: file.type };
+        el.fileName.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+        renderReferencePreview();
+        showToast('success', 'Референс загружен', 'Изображение будет добавлено в запрос.');
+      } catch {
+        showToast('error', 'Ошибка чтения файла', 'Не удалось прочитать изображение.');
+      }
+    }
+
+    function clearReference() {
+      state.referenceDataUrl = null;
+      state.referenceMeta = null;
+      el.imageInput.value = '';
+      el.fileName.textContent = '';
+      renderReferencePreview();
+    }
+
+    function autoResizePrompt() {
+      const minHeight = 40;
+      const maxHeight = 220;
+      el.prompt.style.height = 'auto';
+      const nextHeight = Math.min(maxHeight, Math.max(minHeight, el.prompt.scrollHeight));
+      el.prompt.style.height = `${nextHeight}px`;
+      el.prompt.style.overflowY = el.prompt.scrollHeight > maxHeight ? 'auto' : 'hidden';
+    }
+
+    function renderReferencePreview() {
+      const visible = !!state.referenceDataUrl;
+      el.referencePreview.classList.toggle('hidden', !visible);
+      el.referencePreview.classList.toggle('flex', visible);
+      if (!visible) return;
+      el.referenceThumb.src = state.referenceDataUrl;
+      el.referenceName.textContent = state.referenceMeta?.name || 'reference';
+    }
+
+    function fileToDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('read failed'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function motionHint(value) {
+      const v = Number(value);
+      if (v <= 3) return 'низкая динамика';
+      if (v <= 7) return 'средняя динамика';
+      return 'высокая динамика';
+    }
+
+    function clampN(n) {
+      return Math.max(1, Math.min(10, Number(n) || 1));
+    }
+
+    function createId() {
+      if (typeof crypto !== 'undefined') {
+        if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+        if (typeof crypto.getRandomValues === 'function') {
+          const bytes = new Uint8Array(16);
+          crypto.getRandomValues(bytes);
+          return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        }
+      }
+      return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    }
+
+    function startProgress(status, estimateSec) {
+      stopProgress();
+      state.startedAt = Date.now();
+      state.estimatedTotal = Math.max(10, estimateSec || 30);
+      state.fakeProgress = 2;
+
+      el.progressOverlay.classList.remove('hidden');
+      el.statusText.textContent = `Статус: ${status}`;
+      el.progressBar.style.width = `${state.fakeProgress}%`;
+      el.elapsedText.textContent = 'Прошло: 0с';
+      el.etaText.textContent = `Осталось: ~${state.estimatedTotal}с`;
+
+      state.progressTimer = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
+        const step = state.fakeProgress < 60 ? 1.8 : state.fakeProgress < 80 ? 1.1 : 0.45;
+        state.fakeProgress = Math.min(90, state.fakeProgress + step);
+        el.progressBar.style.width = `${state.fakeProgress.toFixed(1)}%`;
+
+        const ratio = Math.max(0.05, state.fakeProgress / 100);
+        const estimatedAll = Math.round(elapsed / ratio);
+        const remaining = Math.max(0, estimatedAll - elapsed);
+
+        el.elapsedText.textContent = `Прошло: ${elapsed}с`;
+        el.etaText.textContent = `Осталось: ~${remaining}с`;
+      }, 500);
+    }
+
+    function setProgressStatus(status) {
+      el.statusText.textContent = `Статус: ${status}`;
+    }
+
+    function finishProgress() {
+      el.progressBar.style.width = '100%';
+      el.statusText.textContent = 'Статус: завершение';
+      el.etaText.textContent = 'Осталось: 0с';
+      setTimeout(() => {
+        el.progressOverlay.classList.add('hidden');
+        el.progressBar.style.width = '0%';
+      }, 700);
+    }
+
+    function stopProgress() {
+      if (state.progressTimer) {
+        clearInterval(state.progressTimer);
+        state.progressTimer = null;
+      }
+      if (state.pollingTimer) {
+        clearTimeout(state.pollingTimer);
+        state.pollingTimer = null;
+      }
+    }
+
+    function setLoading(isLoading, labelText) {
+      el.generateBtn.disabled = isLoading;
+      el.generateBtn.innerHTML = isLoading
+        ? '<i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i>'
+        : '<i data-lucide="arrow-up" class="h-4 w-4"></i>';
+      el.generateBtn.title = labelText;
+      lucide.createIcons();
+      if (!isLoading) stopProgress();
+    }
+
+    function safeParseJson(text) {
+      try {
+        return JSON.parse(text);
+      } catch {
+        return null;
+      }
+    }
+
+    function formatMoney(amount, currency = 'USD') {
+      if (typeof amount !== 'number' || !Number.isFinite(amount)) return '--';
+      try {
+        return new Intl.NumberFormat('ru-RU', {
+          style: 'currency',
+          currency,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(amount);
+      } catch {
+        return `$${amount.toFixed(2)}`;
+      }
+    }
+
+    function renderBilling() {
+      const { configured, balance, currency, sessionSpent, teamId, rawTotalVal, fetchedAt } = state.billing;
+      el.billingBalance.textContent = configured === false ? '--' : formatMoney(balance, currency);
+      el.billingSpent.textContent = formatMoney(sessionSpent, currency);
+
+      if (configured === false) {
+        el.billingHint.textContent = 'Billing API не настроен на сервере.';
+        return;
+      }
+      const teamPart = teamId ? `Team: ${teamId.slice(0, 8)}...` : '';
+      const totalPart = rawTotalVal !== null && rawTotalVal !== undefined ? `total=${rawTotalVal}` : '';
+      const fetchedPart = fetchedAt ? `обновлено: ${new Date(fetchedAt).toLocaleTimeString()}` : '';
+      const meta = [teamPart, totalPart, fetchedPart].filter(Boolean).join(' · ');
+      el.billingHint.textContent = meta ? `${meta} · Потрачено за текущую сессию.` : 'Потрачено за текущую сессию.';
+    }
+
+    async function fetchBillingBalance() {
+      const { res, data } = await apiRequest('/api/billing/balance');
+      if (res.status === 401) {
+        redirect('/login');
+        throw new Error('Unauthorized');
+      }
+      if (!res.ok) {
+        throw new Error(data?.error || `Billing API error (${res.status})`);
+      }
+      return data || {};
+    }
+
+    async function refreshBillingInfo() {
+      try {
+        const data = await fetchBillingBalance();
+        state.billing.configured = !!data.configured;
+        state.billing.balance = typeof data.balance === 'number' ? data.balance : null;
+        state.billing.currency = data.currency || 'USD';
+        state.billing.teamId = data.team_id || null;
+        state.billing.rawTotalVal = data.raw_total_val ?? null;
+        state.billing.fetchedAt = data.fetched_at || null;
+      } catch (e) {
+        const msg = String(e?.message || '');
+        state.billing.configured = msg.toLowerCase().includes('missing') ? false : state.billing.configured;
+      } finally {
+        renderBilling();
+      }
+    }
+
+    function startBillingPolling() {
+      if (state.billingTimer) clearInterval(state.billingTimer);
+      state.billingTimer = setInterval(() => {
+        refreshBillingInfo();
+      }, 60000);
+    }
+
+    async function captureBalanceBeforeGeneration() {
+      await refreshBillingInfo();
+      state.billing.beforeGeneration = typeof state.billing.balance === 'number' ? state.billing.balance : null;
+    }
+
+    async function finalizeBalanceAfterGeneration() {
+      const before = state.billing.beforeGeneration;
+      await refreshBillingInfo();
+      const after = state.billing.balance;
+      state.billing.beforeGeneration = null;
+
+      if (typeof before === 'number' && typeof after === 'number') {
+        const delta = Math.max(0, before - after);
+        if (delta > 0) state.billing.sessionSpent += delta;
+      }
+      renderBilling();
+    }
+
+    function showToast(type, title, message) {
+      const colors = {
+        info: 'border-blue-400/40 bg-blue-300/10 text-blue-100',
+        success: 'border-emerald-400/40 bg-emerald-300/10 text-emerald-100',
+        warning: 'border-yellow-400/40 bg-yellow-300/10 text-yellow-100',
+        error: 'border-red-400/40 bg-red-300/10 text-red-100'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-xl border px-3 py-2 text-xs shadow-lg backdrop-blur ${colors[type] || colors.info}`;
+      toast.innerHTML = `<p class="font-semibold">${escapeHtml(title)}</p><p class="mt-1">${escapeHtml(message)}</p>`;
+      el.toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'transition', 'duration-300');
+        setTimeout(() => toast.remove(), 320);
+      }, 3000);
+    }
+
+    function classifyApiError(status, payload, rawText) {
+      const msg = payload?.error?.message || payload?.message || rawText || '';
+      const full = String(msg).toLowerCase();
+
+      if (status === 401 || status === 403) return 'Неверный ключ API или нет доступа.';
+      if (status === 429) return 'Лимит запросов/квота исчерпаны. Попробуйте позже.';
+      if (full.includes('moderation') || full.includes('safety') || full.includes('policy')) return 'Контент заблокирован модерацией.';
+      if (status >= 500) return 'Сервер xAI временно недоступен.';
+      if (status === 0) return 'Ошибка сети.';
+      return msg || `Ошибка API (${status}).`;
+    }
+
+    function networkFetchErrorHint(err) {
+      const msg = String(err?.message || '');
+      if (msg.includes('Failed to fetch') || msg.toLowerCase().includes('networkerror')) {
+        if (window.location.protocol === 'file:') {
+          return 'Страница запущена как file://. Запустите сервер и откройте http://localhost:8080.';
+        }
+        return `Сетевой/CORS сбой. Текущий адрес: ${window.location.origin}. Проверьте, что backend proxy запущен на этом же адресе.`;
+      }
+      return msg || 'Network error.';
+    }
+
+    function getSelectedModel() {
+      return el.modelSelect.value;
+    }
+
+    const SUPPORTED_ASPECTS = ['21:9', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '2:1', '1:2', '1:1'];
+
+    function normalizeAspectRatio(raw) {
+      const txt = String(raw || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[xх*\/]/g, ':')
+        .replace(/\s+/g, '');
+      const m = txt.match(/^(\d{1,2}):(\d{1,2})$/);
+      if (!m) return null;
+      const normalized = `${Number(m[1])}:${Number(m[2])}`;
+      return SUPPORTED_ASPECTS.includes(normalized) ? normalized : null;
+    }
+
+    function extractAspectRatioFromPrompt(promptText) {
+      const prompt = String(promptText || '');
+      const direct = prompt.match(/(\d{1,2})\s*[:xх*\/]\s*(\d{1,2})/i);
+      if (direct) {
+        const ratio = normalizeAspectRatio(`${direct[1]}:${direct[2]}`);
+        if (ratio) return ratio;
+      }
+
+      const lower = prompt.toLowerCase();
+      if (/\b(квадрат|square)\b/.test(lower)) return '1:1';
+      if (/\b(вертикал|vertical|portrait|story|stories|reel|shorts?)\b/.test(lower)) return '9:16';
+      if (/\b(горизонтал|horizontal|landscape|wide|cinematic)\b/.test(lower)) return '16:9';
+
+      return null;
+    }
+
+    function ratioToCss(aspectRatio) {
+      const m = String(aspectRatio || '').match(/^(\d{1,2}):(\d{1,2})$/);
+      if (!m) return null;
+      return `${Number(m[1])} / ${Number(m[2])}`;
+    }
+
+    function buildVideoPayload() {
+      const prompt = (el.prompt.value || '').trim();
+      if (!prompt) throw new Error('Промпт обязателен.');
+      const fromPrompt = extractAspectRatioFromPrompt(prompt);
+      const aspectRatio = fromPrompt || normalizeAspectRatio(el.videoAspectRatio.value) || '16:9';
+
+      const payload = {
+        model: getSelectedModel(),
+        prompt: `${prompt}. Подсказка по динамике: ${motionHint(el.motionIntensity.value)}.`,
+        duration: Number(el.duration.value),
+        aspect_ratio: aspectRatio
+      };
+      if (el.videoResolution.value) payload.resolution = el.videoResolution.value;
+      if (state.referenceDataUrl) payload.image = { url: state.referenceDataUrl };
+
+      return {
+        payload,
+        uiParams: {
+          prompt,
+          model: payload.model,
+          duration: payload.duration,
+          aspect_ratio: payload.aspect_ratio,
+          resolution: payload.resolution || 'auto',
+          motion: Number(el.motionIntensity.value),
+          hasRef: !!state.referenceDataUrl,
+          detectedAspect: fromPrompt
+        }
+      };
+    }
+
+    function buildImagePayload() {
+      const prompt = (el.prompt.value || '').trim();
+      if (!prompt) throw new Error('Промпт обязателен.');
+      const fromPrompt = extractAspectRatioFromPrompt(prompt);
+
+      const n = clampN(el.variants.value);
+      const hasRef = !!state.referenceDataUrl;
+      const responseFormat = el.imageFormat.value === 'base64' ? 'b64_json' : 'url';
+      const selectedModel = getSelectedModel();
+      const imageModel = selectedModel || MODE_CONFIG.image.defaultModel || 'grok-imagine-image-pro';
+      const payload = {
+        model: imageModel,
+        prompt,
+        resolution: el.imageResolution.value,
+        response_format: responseFormat,
+        n
+      };
+      if (hasRef) {
+        payload.image = { url: state.referenceDataUrl };
+        payload.prompt = fromPrompt
+          ? `${prompt}. Keep the reference image as the primary composition and style anchor. Output ratio: ${fromPrompt}.`
+          : `${prompt}. Keep the reference image as the primary composition and style anchor.`;
+      } else {
+        payload.aspect_ratio = fromPrompt || normalizeAspectRatio(el.imageAspectRatio.value) || '1:1';
+      }
+
+      return {
+        payload,
+        n,
+        hasRef,
+        uiParams: {
+          prompt,
+          model: payload.model,
+          aspect_ratio: fromPrompt || (hasRef ? 'from-reference' : payload.aspect_ratio),
+          resolution: payload.resolution,
+          image_format: responseFormat === 'b64_json' ? 'base64' : 'url',
+          n,
+          hasRef,
+          detectedAspect: fromPrompt
+        }
+      };
+    }
+
+    async function postImageGeneration(payload, { hasReference = false } = {}) {
+      const { res, data } = await apiRequest('/api/generate/image', {
+        method: 'POST',
+        body: { payload, hasReference }
+      });
+      if (res.status === 401) {
+        redirect('/login');
+        throw new Error('Сессия истекла. Войдите снова.');
+      }
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || `Ошибка API (${res.status}).`);
+      }
+      return data?.result || data;
+    }
+
+    async function generateImageSingle(payload, hasReference) {
+      return postImageGeneration({ ...payload, n: 1 }, { hasReference });
+    }
+
+    async function generateImageBatch(payload, n, hasReference) {
+      return postImageGeneration({ ...payload, n: clampN(n) }, { hasReference });
+    }
+
+    function normalizeImageResponses(responseJson) {
+      let items = [];
+      if (Array.isArray(responseJson)) items = responseJson;
+      else if (Array.isArray(responseJson?.data)) items = responseJson.data;
+      else if (Array.isArray(responseJson?.images)) items = responseJson.images;
+      else if (responseJson && typeof responseJson === 'object') items = [responseJson];
+
+      return items.map((it) => {
+        const base64Raw = it?.image || it?.b64_json || it?.base64 || null;
+        const dataUri = typeof base64Raw === 'string' && base64Raw.startsWith('data:')
+          ? base64Raw
+          : (typeof base64Raw === 'string' ? `data:image/jpeg;base64,${base64Raw}` : null);
+
+        return {
+          url: it?.url || it?.image_url || null,
+          dataUri,
+          rawBase64: typeof base64Raw === 'string' ? base64Raw : null,
+          respect_moderation: it?.respect_moderation,
+          model: it?.model || responseJson?.model || 'grok-imagine-image'
+        };
+      });
+    }
+
+    function appendUserMessage(promptText) {
+      maybeSetChatTitleFromPrompt(promptText);
+      const msg = {
+        id: createId(),
+        role: 'user',
+        text: promptText,
+        mode: state.mode,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      state.chat.push(msg);
+      renderGallery();
+    }
+
+    function appendPendingAssistant() {
+      const id = createId();
+      state.chat.push({
+        id,
+        role: 'assistant',
+        status: 'pending',
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      state.activeChatTaskId = id;
+      state.activeTaskChatId = state.currentChatId;
+      renderGallery();
+      return id;
+    }
+
+    function resolveAssistant(id, payload) {
+      const targetChat = state.chats.find((c) => c.id === state.activeTaskChatId);
+      const msg = targetChat?.messages.find((x) => x.id === id);
+      if (!msg) return;
+      msg.status = payload.status || 'done';
+      msg.items = payload.items || [];
+      msg.text = payload.text || '';
+      persistChats();
+      if (targetChat?.id === state.currentChatId) {
+        renderGallery();
+        scrollChatToBottom();
+      } else {
+        renderHistory();
+      }
+    }
+
+    function scrollChatToBottom() {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      });
+    }
+
+    function resetComposerAfterSubmit() {
+      el.prompt.value = '';
+      autoResizePrompt();
+      clearReference();
+    }
+
+    async function runGeneration() {
+      const idleLabel = MODE_CONFIG[state.mode].buttonLabel;
+      try {
+        await captureBalanceBeforeGeneration();
+
+        if (state.mode === 'video') {
+          await runVideoGeneration();
+        } else {
+          await runImageGeneration();
+        }
+      } catch (e) {
+        const message = e.message || 'Операция завершилась ошибкой.';
+        if (state.activeChatTaskId) {
+          resolveAssistant(state.activeChatTaskId, { status: 'error', text: message });
+          state.activeChatTaskId = null;
+          state.activeTaskChatId = null;
+        }
+        showToast('error', 'Ошибка', message);
+      } finally {
+        setLoading(false, idleLabel);
+        await finalizeBalanceAfterGeneration();
+      }
+    }
+
+    async function runVideoGeneration() {
+      const { payload, uiParams } = buildVideoPayload();
+      appendUserMessage(uiParams.prompt);
+      const taskId = appendPendingAssistant();
+      resetComposerAfterSubmit();
+      setLoading(true, MODE_CONFIG.video.buttonLabel);
+      startProgress('отправка запроса', Math.max(45, uiParams.duration * 18));
+
+      setProgressStatus('рендер видео');
+      const { res, data } = await apiRequest('/api/generate/video', {
+        method: 'POST',
+        body: { payload }
+      });
+      if (res.status === 401) {
+        redirect('/login');
+        throw new Error('Сессия истекла. Войдите снова.');
+      }
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || `Ошибка API (${res.status}).`);
+      }
+      const result = data?.result || data || {};
+      const videoUrl = result?.video?.url || result?.url;
+      if (!videoUrl) throw new Error('Не получен URL видео.');
+
+      if (result?.respect_moderation === false) {
+        showToast('warning', 'Filtered by moderation', 'Видео заблокировано модерацией.');
+        finishProgress();
+        resolveAssistant(taskId, {
+          status: 'error',
+          text: 'Видео было заблокировано модерацией.'
+        });
+        state.activeChatTaskId = null;
+        state.activeTaskChatId = null;
+        return;
+      }
+
+      const item = {
+        id: createId(),
+        type: 'video',
+        createdAt: new Date().toLocaleString(),
+        prompt: uiParams.prompt,
+        params: {
+          duration: uiParams.duration,
+          aspect_ratio: uiParams.aspect_ratio,
+          resolution: uiParams.resolution,
+          motion: uiParams.motion,
+          hasRef: uiParams.hasRef
+        },
+        resultUrl: videoUrl,
+        resultBase64: null,
+        respect_moderation: result?.respect_moderation,
+        model: result?.model || uiParams.model,
+        blocked: false
+      };
+
+      state.gallery.unshift(item);
+      renderPreview(item);
+      renderGallery();
+      finishProgress();
+      resolveAssistant(taskId, { status: 'done', items: [item] });
+      state.activeChatTaskId = null;
+      state.activeTaskChatId = null;
+      showToast('success', 'Готово', 'Видео успешно сгенерировано.');
+    }
+
+    async function runImageGeneration() {
+      const { payload, n, hasRef, uiParams } = buildImagePayload();
+      appendUserMessage(uiParams.prompt);
+      const taskId = appendPendingAssistant();
+      resetComposerAfterSubmit();
+      setLoading(true, MODE_CONFIG.image.buttonLabel);
+      startProgress('генерация изображений', Math.max(20, 12 + n * 6));
+
+      let raw;
+      if (n === 1) {
+        raw = await generateImageSingle(payload, hasRef);
+      } else {
+        raw = await generateImageBatch(payload, n, hasRef);
+      }
+
+      const normalized = normalizeImageResponses(raw);
+      if (!normalized.length) {
+        throw new Error('API не вернул изображение.');
+      }
+
+      let successCount = 0;
+      for (const out of normalized) {
+        const blocked = out.respect_moderation === false;
+        if (blocked) {
+          showToast('warning', 'Filtered by moderation', 'Один из результатов заблокирован модерацией.');
+          continue;
+        }
+
+        const item = {
+          id: createId(),
+          type: 'image',
+          createdAt: new Date().toLocaleString(),
+          prompt: uiParams.prompt,
+          params: {
+            aspect_ratio: uiParams.aspect_ratio,
+            resolution: uiParams.resolution,
+            image_format: uiParams.image_format,
+            n: uiParams.n,
+            hasRef: uiParams.hasRef
+          },
+          resultUrl: out.url,
+          resultBase64: out.dataUri || null,
+          respect_moderation: out.respect_moderation,
+          model: out.model || uiParams.model,
+          blocked: false
+        };
+
+        state.gallery.unshift(item);
+        successCount += 1;
+      }
+
+      if (!successCount) {
+        finishProgress();
+        resolveAssistant(taskId, {
+          status: 'error',
+          text: 'Результаты были отфильтрованы модерацией.'
+        });
+        state.activeChatTaskId = null;
+        state.activeTaskChatId = null;
+        showToast('warning', 'Нет успешных результатов', 'Все варианты были отфильтрованы модерацией.');
+        return;
+      }
+
+      const freshItems = state.gallery.slice(0, successCount);
+      const first = freshItems[0] || state.gallery.find((g) => g.type === 'image');
+      renderPreview(first || null);
+      renderGallery();
+      finishProgress();
+      resolveAssistant(taskId, { status: 'done', items: freshItems });
+      state.activeChatTaskId = null;
+      state.activeTaskChatId = null;
+      showToast('success', 'Готово', `Сгенерировано изображений: ${successCount}.`);
+    }
+
+    function renderPreview(item) {
+      state.currentPreview = item || null;
+    }
+
+    function truncateText(text, max = 52) {
+      const normalized = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!normalized) return 'Без описания';
+      return normalized.length > max ? `${normalized.slice(0, max - 1)}…` : normalized;
+    }
+
+    function renderHistory() {
+      const entries = state.chats.slice();
+      const renderEntry = (chat) => {
+        const isActive = chat.id === state.currentChatId;
+        const count = Array.isArray(chat.generations) ? chat.generations.length : 0;
+        return `
+          <button data-chat-id="${chat.id}" class="w-full rounded-xl border px-3 py-2 text-left transition ${isActive ? 'border-accent/70 bg-accent/10' : 'border-white/10 bg-panelSoft hover:border-accent/50 hover:bg-white/5'}">
+            <p class="inline-flex items-center gap-2 text-xs text-textMain">
+              <i data-lucide="message-square" class="h-3.5 w-3.5 text-accent"></i>
+              Чат
+            </p>
+            <p class="mt-1 text-xs text-textMuted">${escapeHtml(truncateText(chat.title || 'Новый чат'))}</p>
+            <p class="mt-1 text-[11px] text-textMuted">Генераций: ${count}</p>
+          </button>
+        `;
+      };
+
+      el.historyListDesktop.innerHTML = entries.map(renderEntry).join('');
+      el.historyListMobile.innerHTML = entries.map(renderEntry).join('');
+      el.historyEmptyDesktop.classList.toggle('hidden', entries.length > 0);
+      el.historyEmptyMobile.classList.toggle('hidden', entries.length > 0);
+      lucide.createIcons();
+    }
+
+    function renderGallery() {
+      el.gallery.innerHTML = '';
+      el.galleryEmpty.classList.toggle('hidden', state.chat.length > 0);
+      el.galleryCount.textContent = `${state.chat.length}`;
+
+      state.chat.forEach((msg) => {
+        const row = document.createElement('article');
+        row.className = msg.role === 'user'
+          ? 'flex justify-end'
+          : 'flex justify-start';
+
+        if (msg.role === 'user') {
+          row.innerHTML = `
+            <div class="max-w-[85%] rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3">
+              <p class="whitespace-pre-wrap break-words text-sm text-textMain">${escapeHtml(msg.text || '')}</p>
+              <p class="mt-1 text-[11px] text-textMuted">${escapeHtml(msg.mode === 'image' ? 'Изображение' : 'Видео')} · ${escapeHtml(msg.createdAt || '')}</p>
+            </div>
+          `;
+          el.gallery.appendChild(row);
+          return;
+        }
+
+        if (msg.status === 'pending') {
+          row.innerHTML = `
+            <div class="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-panelSoft px-4 py-3 text-sm text-textMuted">
+              <i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i>
+              Генерирую...
+            </div>
+          `;
+          el.gallery.appendChild(row);
+          return;
+        }
+
+        if (msg.status === 'error') {
+          row.innerHTML = `
+            <div class="max-w-[90%] rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-100">
+              ${escapeHtml(msg.text || 'Ошибка генерации')}
+            </div>
+          `;
+          el.gallery.appendChild(row);
+          return;
+        }
+
+        const items = Array.isArray(msg.items) ? msg.items : [];
+        const mediaHtml = items.map((item) => {
+          const src = item.resultBase64 || item.resultUrl || '';
+          const ratioCss = ratioToCss(item?.params?.aspect_ratio);
+          const styleAttr = ratioCss ? ` style="aspect-ratio:${ratioCss};"` : '';
+          if (item.type === 'video') {
+            if (ratioCss) {
+              return `<div id="generation-${item.id}" class="max-h-[420px] overflow-hidden rounded-xl bg-black/70 transition"${styleAttr}><video src="${escapeHtml(src)}" controls class="h-full w-full rounded-xl bg-black/70 object-contain"></video></div>`;
+            }
+            return `<div id="generation-${item.id}" class="rounded-xl transition"><video src="${escapeHtml(src)}" controls class="max-h-[420px] w-full rounded-xl bg-black/70"></video></div>`;
+          }
+          if (ratioCss) {
+            return `<div id="generation-${item.id}" class="max-h-[420px] overflow-hidden rounded-xl bg-black/70 transition"${styleAttr}><img src="${escapeHtml(src)}" data-open-image="${escapeHtml(src)}" alt="Generated image" class="h-full w-full cursor-zoom-in rounded-xl object-contain bg-black/70" /></div>`;
+          }
+          return `<div id="generation-${item.id}" class="rounded-xl transition"><img src="${escapeHtml(src)}" data-open-image="${escapeHtml(src)}" alt="Generated image" class="max-h-[420px] w-full cursor-zoom-in rounded-xl object-contain bg-black/70" /></div>`;
+        }).join('');
+
+        row.innerHTML = `
+          <div class="w-full max-w-3xl space-y-2 rounded-2xl border border-white/15 bg-panelSoft p-3">
+            ${mediaHtml || `<p class="text-sm text-textMuted">${escapeHtml(msg.text || '')}</p>`}
+            <p class="text-[11px] text-textMuted">${escapeHtml(msg.createdAt || '')}</p>
+          </div>
+        `;
+        el.gallery.appendChild(row);
+      });
+
+      renderHistory();
+      lucide.createIcons();
+      persistChats();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

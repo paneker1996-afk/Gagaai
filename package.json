@@ -1,0 +1,14 @@
+{
+  "name": "gaga-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gaga AI image/video generation service",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
